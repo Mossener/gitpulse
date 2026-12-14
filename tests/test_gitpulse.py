@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from gitpulse.analyzer import analyze_repo
-from gitpulse.svg_render import render_svg
+from gitpulse.svg_render import THEMES, render_markdown, render_svg
 
 
 class TestGitPulse(unittest.TestCase):
@@ -34,10 +34,15 @@ class TestGitPulse(unittest.TestCase):
             self.assertEqual(health.conventional_ratio, 1.0)
             self.assertEqual(health.hotspots[0][0], "app.py")
 
-            svg = render_svg(health)
-            self.assertIn("<svg", svg)
-            self.assertIn("GitPulse", svg)
-            self.assertIn("app.py", svg)
+            for theme_name in THEMES:
+                svg = render_svg(health, theme=theme_name)
+                self.assertIn("<svg", svg)
+                self.assertIn("GitPulse", svg)
+                self.assertIn("app.py", svg)
+
+            md = render_markdown(health)
+            self.assertIn("# GitPulse Report:", md)
+            self.assertIn("app.py", md)
 
 
 if __name__ == "__main__":

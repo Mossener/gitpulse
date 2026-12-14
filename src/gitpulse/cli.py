@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import __version__
 from .analyzer import analyze_repo
-from .svg_render import render_svg
+from .svg_render import THEMES, render_markdown, render_svg
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,6 +19,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("repo", nargs="?", default=".", help="Path to Git repository (default: current dir)")
     parser.add_argument("--svg", default="", help="Write SVG dashboard to file path")
+    parser.add_argument("--md", default="", help="Write Markdown report to file path")
+    parser.add_argument("--theme", choices=sorted(THEMES.keys()), default="dark", help="SVG theme")
     parser.add_argument("--json", action="store_true", help="Output JSON report")
     parser.add_argument("--max-commits", type=int, default=1000)
     parser.add_argument("--version", action="version", version=f"gitpulse {__version__}")
@@ -29,7 +31,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.svg:
         out = Path(args.svg)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render_svg(health), encoding="utf-8")
+        out.write_text(render_svg(health, theme=args.theme), encoding="utf-8")
+
+    if args.md:
+        out_md = Path(args.md)
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text(render_markdown(health), encoding="utf-8")
 
     if args.json:
         print(json.dumps(health.to_dict(), ensure_ascii=False, indent=2))

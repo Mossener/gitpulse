@@ -26,6 +26,8 @@ class RepoHealth:
     active_days_30d: int
     commits_last_12w: list[int] = field(default_factory=list)
     hotspots: list[tuple[str, int]] = field(default_factory=list)
+    top_authors: list[tuple[str, int]] = field(default_factory=list)
+    night_owl_ratio: float = 0.0
     health_score: int = 0
     grade: str = "B"
 
@@ -40,6 +42,8 @@ class RepoHealth:
             "active_days_30d": self.active_days_30d,
             "commits_last_12w": self.commits_last_12w,
             "hotspots": [{"file": f, "touches": c} for f, c in self.hotspots],
+            "top_authors": [{"author": a, "commits": c} for a, c in self.top_authors],
+            "night_owl_ratio": round(self.night_owl_ratio, 3),
             "health_score": self.health_score,
             "grade": self.grade,
         }
@@ -95,6 +99,7 @@ def analyze_repo(repo_path: str | Path, *, max_commits: int = 1000) -> RepoHealt
     cutoff_30d = now - timedelta(days=30)
     active_days: set[str] = set()
     weekly = [0] * 12
+    night_commits = 0
 
     for line in raw.splitlines():
         if line.startswith("COMMIT|"):
@@ -107,7 +112,9 @@ def analyze_repo(repo_path: str | Path, *, max_commits: int = 1000) -> RepoHealt
             if CONVENTIONAL_RE.match(subject.strip()):
                 conventional_hits += 1
             try:
-                dt = datetime.fromtimestamp(int(ts_str), tz=timezone.utc)
+                dt = datetime.fromtimestamp(int(ts_str), tz=timezone.utc).astimezone()
+                if dt.hour >= 23 or dt.hour < 5:
+                    night_commits += 1
                 if dt >= cutoff_30d:
                     active_days.add(dt.strftime("%Y-%m-%d"))
                 delta_weeks = int((now - dt).days // 7)
@@ -143,6 +150,8 @@ def analyze_repo(repo_path: str | Path, *, max_commits: int = 1000) -> RepoHealt
         active_days_30d=len(active_days),
         commits_last_12w=weekly,
         hotspots=files.most_common(5),
+        top_authors=authors.most_common(5),
+        night_owl_ratio=(night_commits / total_commits) if total_commits else 0.0,
         health_score=score,
         grade=grade,
     )
